@@ -1,0 +1,78 @@
+blueprint:
+  name: Scena - Grabación Cámara - Día
+  description: >-
+    Cuando el sensor de la puerta se abre y el horario de oficina
+    está ACTIVO (hay personal), graba un video de 15 segundos que
+    incluye los 5 segundos anteriores. No envía correo.
+
+
+    Úsalo junto con **Scena - Grabación Cámara - Noche** (misma cámara,
+    mismo sensor y el mismo horario). Los videos se guardan en
+    /media/grabaciones con el nombre CAM_ZONA_AAAA-MM-DD_HH-MM-SS.mp4.
+
+
+    Si quieres grabar a toda hora, usa Scena - Grabación Cámara -
+    Siempre en lugar de Día y Noche.
+
+
+    Crea una automatización por cada cámara.
+  domain: automation
+  author: HORUS
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensor:
+      name: Sensor de la puerta
+      description: Sensor que pasa a "Abierto" cuando se abre la puerta.
+      selector:
+        entity:
+          domain: binary_sensor
+    camara:
+      name: Cámara
+      description: Cámara que graba (entidad camera.* de Cámara genérica).
+      selector:
+        entity:
+          domain: camera
+    zona:
+      name: Nombre de la zona
+      description: >-
+        Nombre corto, sin tildes. Va en el nombre del video.
+        Ejemplo - Entrada
+      selector:
+        text:
+    horario:
+      name: Horario de oficina
+      description: >-
+        Ayudante Programación con el horario de oficina. Graba solo
+        cuando está activo (dentro del horario).
+      selector:
+        entity:
+          domain: schedule
+
+mode: single
+
+variables:
+  zona: !input zona
+  zona_archivo: "{{ zona | trim | replace(' ', '_') }}"
+
+triggers:
+  - trigger: state
+    entity_id: !input sensor
+    to: "on"
+
+conditions:
+  - condition: state
+    entity_id: !input horario
+    state: "on"
+
+actions:
+  - action: camera.record
+    target:
+      entity_id: !input camara
+    data:
+      filename: >-
+        /media/grabaciones/CAM_{{ zona_archivo }}_{{
+        now().strftime('%Y-%m-%d_%H-%M-%S')
+        }}.mp4
+      duration: 15
+      lookback: 5

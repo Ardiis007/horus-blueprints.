@@ -1,0 +1,38 @@
+blueprint:
+  name: Scena - Borrado de Videos
+  description: >-
+    Todos los días a la hora elegida borra los videos CAM_*.mp4 de más
+    de 3 días que estén en /media/grabaciones. No toca subcarpetas ni
+    otros archivos.
+
+
+    Crea UNA sola automatización por controlador, sin importar
+    cuántas cámaras tenga.
+
+
+    **Antes de usarlo** debe existir el comando
+    `shell_command.limpiar_videos_antiguos` en `configuration.yaml`
+    (Pasos 9 y 10 de la guía HORUS-GUIA-007). Sin ese comando la
+    automatización falla y deja un error en el registro.
+  domain: automation
+  author: HORUS
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    hora_limpieza:
+      name: Hora de la limpieza diaria
+      description: Hora a la que se borran los videos de más de 3 días.
+      default: "07:15:00"
+      selector:
+        time:
+
+mode: single
+
+triggers:
+  - trigger: time
+    at: !input hora_limpieza
+
+conditions: []
+
+actions:
+  - action: shell_command.limpiar_videos_antiguos

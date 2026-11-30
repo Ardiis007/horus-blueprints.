@@ -1,0 +1,64 @@
+blueprint:
+  name: Scena - Grabación Cámara - Siempre
+  description: >-
+    Cada vez que el sensor de la puerta se abre, a cualquier hora,
+    graba un video de 15 segundos que incluye los 5 segundos
+    anteriores. No usa horario y no envía correo.
+
+
+    Úsalo en lugar de Día y Noche. No lo combines con ellos en la
+    misma cámara: grabarían dos veces el mismo evento. Los videos se
+    guardan en /media/grabaciones con el nombre
+    CAM_ZONA_AAAA-MM-DD_HH-MM-SS.mp4.
+
+
+    Crea una automatización por cada cámara.
+  domain: automation
+  author: HORUS
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    sensor:
+      name: Sensor de la puerta
+      description: Sensor que pasa a "Abierto" cuando se abre la puerta.
+      selector:
+        entity:
+          domain: binary_sensor
+    camara:
+      name: Cámara
+      description: Cámara que graba (entidad camera.* de Cámara genérica).
+      selector:
+        entity:
+          domain: camera
+    zona:
+      name: Nombre de la zona
+      description: >-
+        Nombre corto, sin tildes. Va en el nombre del video.
+        Ejemplo - Entrada
+      selector:
+        text:
+
+mode: single
+
+variables:
+  zona: !input zona
+  zona_archivo: "{{ zona | trim | replace(' ', '_') }}"
+
+triggers:
+  - trigger: state
+    entity_id: !input sensor
+    to: "on"
+
+conditions: []
+
+actions:
+  - action: camera.record
+    target:
+      entity_id: !input camara
+    data:
+      filename: >-
+        /media/grabaciones/CAM_{{ zona_archivo }}_{{
+        now().strftime('%Y-%m-%d_%H-%M-%S')
+        }}.mp4
+      duration: 15
+      lookback: 5
